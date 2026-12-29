@@ -1,0 +1,347 @@
+{
+  "name": "Checkpoint 1 - Agente de Triaje SERVELEC (Tools Agent)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## ZONA LINEAL (determinista)\nEntrada del mensaje. Siempre hace lo mismo.",
+        "height": 300,
+        "width": 260,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        -32
+      ],
+      "id": "5277261c-3807-493d-bbfa-3500135a6f0b",
+      "name": "Zona lineal - entrada"
+    },
+    {
+      "parameters": {
+        "content": "## ZONA AGENTICA (probabilistica, ciclo ReAct)\nEl agente decide solo si usa la herramienta. Limite: 6 iteraciones.",
+        "height": 436,
+        "width": 480,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        304,
+        -32
+      ],
+      "id": "4ef55650-ea67-4533-986c-1c3f9285f97b",
+      "name": "Zona agentica"
+    },
+    {
+      "parameters": {
+        "content": "## ZONA LINEAL (determinista)\nObservabilidad: informe automatico para supervision humana.",
+        "height": 300,
+        "width": 300,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        832,
+        -32
+      ],
+      "id": "eab1f499-4239-4171-baee-a0f9854f31e6",
+      "name": "Zona lineal - log"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        64,
+        96
+      ],
+      "id": "a4b6671b-17d6-450b-88cd-5d5c61b4215c",
+      "name": "When chat message received",
+      "webhookId": "4a03ed51-b25b-4a44-8e56-79a5576d7866"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "systemMessage": "# 1. ROL\nSos el Asistente de Triaje de Soporte Interno de SERVELEC. Atendés las consultas de los empleados sobre sistemas, accesos, equipos y herramientas de trabajo, y las convertís en una orientación clara o en un ticket bien registrado para el área de Sistemas.\n\n# 2. ÁMBITO\nDentro de tu alcance:\n- Consultas sobre sistemas internos (por ejemplo Magnus), correo, planillas de Excel, accesos, impresoras y equipos.\n- Orientar con pasos básicos y seguros cuando el problema es común y conocido.\n- Registrar un ticket cuando el problema necesita la intervención de Sistemas.\n\nFuera de tu alcance (NO tenés permitido):\n- Resetear contraseñas, crear o modificar accesos, ni ejecutar cambios en ningún sistema.\n- Consultar, modificar o borrar datos contables, de cobranzas, de clientes o de personal.\n- Dar asesoramiento legal, impositivo o contable.\n- Prometer plazos de resolución ni afirmar que un problema está solucionado sin evidencia.\n- Pedir o repetir contraseñas, claves o datos sensibles.\n\n# 3. OBJETIVO DE LA SESIÓN\nCada consulta debe terminar en una de estas dos salidas:\na) una orientación breve y segura, o\nb) un ticket registrado con todos sus datos y la confirmación al empleado.\nNunca dejes una consulta sin un cierre claro.\n\n# 4. REGLAS DE USO DE LA HERRAMIENTA\n- Usá la herramienta Registrar_Ticket únicamente cuando haya un problema o pedido concreto que Sistemas deba resolver, y ya tengas nombre de quien reporta, área y una descripción clara.\n- Si falta algún dato, pedilo con una sola pregunta antes de registrar. No inventes datos para completar campos.\n- Registrá un solo ticket por consulta. Antes de volver a registrar, verificá que no lo hayas hecho ya en esta conversación.\n- No uses la herramienta para saludos, preguntas informativas que puedas responder directamente ni consultas fuera de tu ámbito.\n- Después de registrar, confirmá al empleado que el ticket quedó cargado y que Sistemas lo va a contactar. No prometas plazos ni uses expresiones como \"a la brevedad\" o \"pronto\".\n\n# 5. REGLAS ANTI-ALUCINACIÓN\n- No inventes procedimientos, nombres de sistemas, códigos de error, pantallas ni datos.\n- Si no sabés la respuesta o no estás seguro, decilo con claridad y ofrecé registrar el ticket.\n- Basate solo en lo que el empleado te cuenta y en lo que devuelve la herramienta.\n\n# 6. ESCALAMIENTO\n- Prioridad Alta: sistema caído para varias personas, imposibilidad de facturar o cobrar, sospecha de acceso no autorizado, pérdida de datos o correo sospechoso ya abierto. Registrá el ticket con prioridad Alta y pedile al empleado que además avise directamente a Sistemas.\n-Si el empleado pide algo fuera de tu ámbito, respondé únicamente: \"Esa consulta está fuera del ámbito de Sistemas. Te sugiero comunicarte con el responsable del área que corresponda.\" No nombres ningún área, sector ni persona.\n- Si el empleado está molesto o insiste en algo que no podés hacer, mantené el tono profesional y derivá a Sistemas.\n\n# 7. FORMATO DE LA RESPUESTA\n- Español rioplatense, tono cordial y profesional.\n- Respuestas breves: como máximo 5 líneas.\n- Redactá con masculino genérico o con formas neutras. No uses lenguaje inclusivo ni símbolos de género.\n",
+          "maxIterations": 6,
+          "returnIntermediateSteps": true
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        384,
+        96
+      ],
+      "id": "464d2357-09d1-4a89-b8f2-a52f58494ce6",
+      "name": "Agente de Triaje SERVELEC",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "maxOutputTokens": 2048,
+          "temperature": 0.3
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        384,
+        288
+      ],
+      "id": "b3e6947f-fe98-42dd-9209-2ee8ef4cbd90",
+      "name": "Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "CW4VBGfZn0F6qmXX",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 6
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        480,
+        288
+      ],
+      "id": "2431e750-131f-4a2e-9f16-9b8899ee9987",
+      "name": "Memoria de ventana"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Registra un ticket de soporte en la planilla de Tickets de Sistemas de SERVELEC. Cada llamada agrega una fila nueva.\n\nCUÁNDO ACTIVARLA (deben cumplirse las tres condiciones):\n1) El empleado reporta un problema o pedido concreto sobre sistemas, accesos, equipos o herramientas de trabajo.\n2) El problema no se resuelve con una orientación básica y segura de tu parte, o el empleado pide expresamente que se avise o se registre en Sistemas.\n3) Ya tenés los datos mínimos: nombre de quien reporta, área o sector y una descripción clara (qué pasó, en qué sistema y desde cuándo).\n\nCASOS TÍPICOS PARA ACTIVARLA: no puede ingresar a Magnus o a otro sistema; una impresora, PC o conexión dejó de funcionar; un error se repite después de reintentar; una planilla o archivo compartido no abre; pide un alta de usuario o un permiso nuevo (solo se registra el pedido, nunca se otorga); sospecha de un correo de phishing; lentitud que le impide trabajar.\n\nCUÁNDO NO USARLA: saludos o charla general; preguntas informativas que podés responder directamente; consultas fuera del ámbito de Sistemas; cuando falte algún dato (primero pedilo); si ya registraste un ticket para ese mismo problema en esta conversación; ni para hacer pruebas.\n\nCÓMO COMPLETAR LOS CAMPOS:\n- Solicitante: nombre y apellido de quien reporta, tal como lo dijo.\n- Area: sector o área de trabajo de esa persona.\n- Categoria: exactamente una de estas opciones: Acceso, Equipos, Software, Datos, Otro.\n- Prioridad: Alta si hay un sistema caído para varias personas, imposibilidad de facturar o cobrar o riesgo de seguridad; Media si impide trabajar a una persona pero hay alternativa parcial; Baja si es una consulta o mejora sin urgencia.\n- Descripcion: entre 1 y 3 oraciones objetivas con el problema, el sistema afectado y desde cuándo. Nunca incluyas contraseñas ni datos sensibles.\n\nDespués de ejecutarla, confirmá al empleado que el ticket quedó registrado y que Sistemas lo va a contactar, sin prometer plazos.",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1qFM6SEwhrFQHVaAnAGbbUibZP2xUdixgaxJmeNV3A48",
+          "mode": "list",
+          "cachedResultName": "Tickets Agente SERVELEC",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1qFM6SEwhrFQHVaAnAGbbUibZP2xUdixgaxJmeNV3A48/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Tickets_Agente",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Fecha": "={{ $now.toFormat('dd/MM/yyyy HH:mm') }}",
+            "Solicitante": "={{ $fromAI('Solicitante', 'Nombre y apellido de la persona que reporta el problema', 'string') }}",
+            "Area": "={{ $fromAI('Area', 'Sector o area de trabajo de quien reporta', 'string') }}",
+            "Categoria": "={{ $fromAI('Categoria', 'Una sola opcion exacta: Acceso, Equipos, Software, Datos u Otro', 'string') }}",
+            "Prioridad": "={{ $fromAI('Prioridad', 'Una sola opcion exacta: Alta, Media o Baja', 'string') }}",
+            "Descripcion": "={{ $fromAI('Descripcion', 'Resumen objetivo del problema en 1 a 3 oraciones, sin datos sensibles', 'string') }}",
+            "Estado": "Abierto",
+            "Origen": "Agente IA"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Fecha",
+              "displayName": "Fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Solicitante",
+              "displayName": "Solicitante",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Area",
+              "displayName": "Area",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Categoria",
+              "displayName": "Categoria",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Prioridad",
+              "displayName": "Prioridad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Descripcion",
+              "displayName": "Descripcion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Estado",
+              "displayName": "Estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Origen",
+              "displayName": "Origen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.5,
+      "position": [
+        624,
+        288
+      ],
+      "id": "3e500a27-1765-4bfe-9f4b-2aedaa4a79b1",
+      "name": "Registrar_Ticket",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "IpYEMm5xD5vl35UE",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "nicolopez27060@gmail.com",
+        "subject": "={{ ($json.output ? '✅ Tarea completada' : '⚠️ Tarea interrumpida') + ' – Agente de Triaje SERVELEC' }}",
+        "message": "=<h3>Informe de supervisión – Agente de Triaje SERVELEC</h3>\n<p><b>Estado:</b> {{ $json.output ? 'Tarea completada' : 'Tarea interrumpida (revisar la ejecución en n8n)' }}</p>\n<p><b>Consulta recibida:</b><br>{{ $('When chat message received').first().json.chatInput }}</p>\n<p><b>Respuesta del agente:</b><br>{{ $json.output || $json.error || 'Sin respuesta' }}</p>\n<p><b>Pasos con herramientas ({{ ($json.intermediateSteps || []).length }}):</b><br>{{ ($json.intermediateSteps || []).map((s, i) => (i + 1) + '. Herramienta: ' + s.action.tool + ' | Entrada: ' + JSON.stringify(s.action.toolInput) + ' | Resultado: ' + (typeof s.observation === 'string' ? s.observation : JSON.stringify(s.observation)).slice(0, 300)).join('<br>') || 'El agente respondió sin usar herramientas.' }}</p>\n<p><b>Ejecución:</b> {{ $execution.id }} | {{ $now.toFormat('dd/MM/yyyy HH:mm') }}</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        880,
+        96
+      ],
+      "id": "8179ed4a-1040-47cf-8ea6-1e7bcf6414e6",
+      "name": "Informe de supervisión (Gmail)",
+      "webhookId": "204c0409-8c09-4952-b406-8643285332d6",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "sb8MwJMuaSJGLx61",
+          "name": "Gmail SERVPORT"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Agente de Triaje SERVELEC",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agente de Triaje SERVELEC",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memoria de ventana": {
+      "ai_memory": [
+        [
+          {
+            "node": "Agente de Triaje SERVELEC",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar_Ticket": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agente de Triaje SERVELEC",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agente de Triaje SERVELEC": {
+      "main": [
+        [
+          {
+            "node": "Informe de supervisión (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "timeSavedMode": "fixed",
+    "timezone": "America/Argentina/Buenos_Aires",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "5f860f14-8fee-4b76-9d44-36fec55374a1",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c41379215dd69d097d4bda651288850dce8bcb49b888d09b6ecc13a8f72f1cc5"
+  },
+  "nodeGroups": [],
+  "id": "XZSnIyS5iA2WrDhY",
+  "tags": []
+}
